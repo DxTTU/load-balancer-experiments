@@ -1,0 +1,35 @@
+# Experiment configuration — every value comes from the IEEE paper
+# (Sections V–VI and the Table II walkthrough). Change them here and the
+# controller + runner pick the changes up on the next run.
+
+# Control interval in seconds (paper: 30-60 s)
+interval_seconds: 30
+
+# Safety margin m (paper: 0.15)
+margin: 0.15
+
+# Per-server capacity C in req/s (paper: 100)
+capacity_per_server: 100
+
+# Target utilisation u_target (paper: 0.70)
+target_utilization: 0.70
+
+# Pool bounds (paper walkthrough starts at 3 servers)
+n_min: 1
+n_max: 10
+initial_servers: 3
+
+# Cool-down between scaling actions in seconds (paper: 5 min)
+cooldown_seconds: 300
+
+# Sliding-window length for forecasting, in control intervals
+window_size: 12
+
+# Endpoints / infrastructure (match docker-compose.yml)
+prometheus_url: "http://lb-prometheus:9090"
+web_image: "lb-web:latest"
+network: "lbnet"
+
+# How much CPU each request burns in the test web server (ms of busy work).
+# Raise it if the pool never saturates; lower it if it saturates instantly.
+work_ms: 20

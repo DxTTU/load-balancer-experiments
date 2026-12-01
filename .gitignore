@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Runtime state (regenerated on every run)
+logs/
+.env
+
+# Locust log from load runs
+locust/locust.log

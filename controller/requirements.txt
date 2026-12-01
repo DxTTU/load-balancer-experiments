@@ -1,0 +1,6 @@
+requests
+pyyaml
+docker
+prometheus_client
+statsmodels
+xgboost

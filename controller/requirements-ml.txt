@@ -1,0 +1,7 @@
+# Optional: only needed for the LSTM forecaster (Experiment 4's
+# "expected best" method). Install inside the controller container with:
+#   pip install -r requirements-ml.txt
+# Without it, Experiment 4 falls back to the best available forecaster
+# (ARIMA/XGBoost/linear) and says so in the cycle log.
+--index-url https://download.pytorch.org/whl/cpu
+torch

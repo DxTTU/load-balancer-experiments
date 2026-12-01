@@ -1,0 +1,100 @@
+# Load-balancer experiment testbed (paper Sections V-VI).
+# Web servers are NOT a compose service: the controller creates and
+# removes them through the Docker API, exactly like the paper's scaling
+# controller. Build their image first:  docker build -t lb-web:latest ./app
+name: lbexp
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: lb-nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./lb/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./lb/upstream.conf:/etc/nginx/upstream.conf
+    networks: [lbnet]
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: lb-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/targets:/etc/prometheus/targets
+    command: ["--config.file=/etc/prometheus/prometheus.yml"]
+    networks: [lbnet]
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    container_name: lb-cadvisor
+    ports:
+      - "8081:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    networks: [lbnet]
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: lb-grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    networks: [lbnet]
+
+  controller:
+    build: ./controller
+    container_name: lb-controller
+    ports:
+      - "9000:9000"   # control API
+      - "9100:9100"   # controller /metrics
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./lb/upstream.conf:/lb/upstream.conf
+      - ./prometheus/targets:/targets
+      - ./logs:/logs
+      - ./config.yaml:/app/config.yaml:ro
+    environment:
+      - PROMETHEUS_URL=http://lb-prometheus:9090
+      - NETWORK=lbnet
+    networks: [lbnet]
+    depends_on:
+      - nginx
+      - prometheus
+
+  # Load generator. Started per-run by experiments/run_experiment.py,
+  # not with the rest of the stack (profile: load).
+  locust:
+    image: locustio/locust:2.29.1
+    container_name: lb-locust
+    profiles: ["load"]
+    volumes:
+      - ./locust:/locust
+    environment:
+      - SCENARIO=${SCENARIO:-S1}
+      - LOCUST_RUN_TIME=${LOCUST_RUN_TIME:-600}
+    command:
+      - "-f"
+      - "/locust/locustfile.py"
+      - "--headless"
+      - "--host"
+      - "http://lb-nginx:80"
+      - "-u"
+      - "200"
+      - "--logfile"
+      - "/locust/locust.log"
+    networks: [lbnet]
+
+networks:
+  lbnet:
+    name: lbnet

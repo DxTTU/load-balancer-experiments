@@ -1,0 +1,22 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["lb-cadvisor:8080"]
+
+  - job_name: controller
+    static_configs:
+      - targets: ["lb-controller:9100"]
+
+  # Web servers come and go with scaling, so the controller writes
+  # their addresses here (file-based service discovery).
+  - job_name: web
+    file_sd_configs:
+      - files: [/etc/prometheus/targets/web.json]
+        refresh_interval: 5s
